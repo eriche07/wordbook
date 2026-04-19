@@ -1,0 +1,2832 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>単語帳 · Wordbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,400..700&family=Noto+Serif+JP:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f5f0e6;
+  --paper-dark: #ece4d3;
+  --ink: #2b2419;
+  --ink-soft: #5c5244;
+  --accent: #b8412f;        /* 朱色 vermillion */
+  --accent-soft: #d97757;
+  --gold: #c9a961;
+  --sage: #7d9b6a;
+  --indigo: #3d5a80;
+  --line: #d4c9b1;
+  --shadow: rgba(43, 36, 25, 0.08);
+  --shadow-lg: rgba(43, 36, 25, 0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Noto Serif JP', 'Fraunces', Georgia, serif;
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Paper texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(201, 169, 97, 0.04) 0%, transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(184, 65, 47, 0.03) 0%, transparent 40%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+/* ===== Header ===== */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid var(--ink);
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.brand .logo {
+  font-family: 'Fraunces', serif;
+  font-weight: 900;
+  font-size: 2.5rem;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+.brand .sub {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: 0.05em;
+}
+.brand .kanji {
+  writing-mode: vertical-rl;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  letter-spacing: 0.2em;
+  margin-left: 0.5rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--line);
+}
+
+.lang-switch {
+  display: flex;
+  background: var(--paper-dark);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 3px;
+  gap: 2px;
+}
+.lang-switch button {
+  background: transparent;
+  border: none;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  border-radius: 2px;
+  transition: all 0.25s ease;
+  letter-spacing: 0.02em;
+}
+.lang-switch button.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lang-switch button:hover:not(.active) {
+  color: var(--ink);
+}
+
+/* ===== Navigation ===== */
+nav.tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+nav.tabs button {
+  background: none;
+  border: none;
+  padding: 0.85rem 1.5rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--ink-soft);
+  position: relative;
+  transition: color 0.2s;
+  letter-spacing: 0.03em;
+}
+nav.tabs button:hover { color: var(--ink); }
+nav.tabs button.active { color: var(--accent); }
+nav.tabs button.active::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+}
+.tab-count {
+  display: inline-block;
+  font-size: 0.75rem;
+  background: var(--paper-dark);
+  padding: 1px 8px;
+  border-radius: 10px;
+  margin-left: 6px;
+  color: var(--ink-soft);
+  font-family: 'JetBrains Mono', monospace;
+}
+.active .tab-count { background: var(--accent); color: var(--paper); }
+
+/* ===== Views ===== */
+.view { display: none; animation: fadeIn 0.3s ease; }
+.view.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== Toolbar ===== */
+.toolbar {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.search-box {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+}
+.search-box input {
+  width: 100%;
+  padding: 0.7rem 1rem 0.7rem 2.5rem;
+  border: 1px solid var(--line);
+  background: white;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  border-radius: 2px;
+  transition: border-color 0.2s;
+}
+.search-box input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.search-box::before {
+  content: '⌕';
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+}
+
+select, .btn {
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--line);
+  background: white;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+select:focus { outline: none; border-color: var(--accent); }
+
+.btn:hover { border-color: var(--ink); }
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.btn-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: var(--paper);
+  border-color: var(--accent);
+}
+.btn-accent:hover { background: #9f3626; }
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+.btn-ghost:hover { color: var(--ink); border-color: var(--ink); }
+
+/* ===== Word List ===== */
+.word-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.word-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 1.25rem 1.4rem;
+  position: relative;
+  transition: all 0.25s ease;
+  box-shadow: 0 1px 3px var(--shadow);
+  cursor: pointer;
+  overflow: hidden;
+}
+.word-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.3s ease;
+}
+.word-card:hover::before { transform: scaleY(1); }
+.word-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px var(--shadow-lg);
+  border-color: var(--ink);
+}
+
+.word-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+  gap: 0.5rem;
+}
+
+.word-term {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-family: 'Noto Serif JP', 'Fraunces', serif;
+}
+.word-card[data-lang="en"] .word-term {
+  font-family: 'Fraunces', serif;
+  font-weight: 500;
+  font-style: italic;
+}
+
+.word-actions {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.icon-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink-soft);
+  transition: all 0.2s;
+  font-size: 0.95rem;
+}
+.icon-btn:hover {
+  background: var(--paper-dark);
+  color: var(--accent);
+}
+.icon-btn.speak:hover { color: var(--indigo); }
+
+.word-reading {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  font-family: 'Noto Serif JP', serif;
+  margin-bottom: 0.75rem;
+  font-style: italic;
+}
+
+.word-meaning {
+  color: var(--ink);
+  font-size: 0.98rem;
+  margin-bottom: 0.6rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.word-example {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  padding: 0.6rem 0.85rem;
+  background: var(--paper);
+  border-left: 2px solid var(--gold);
+  margin-top: 0.75rem;
+  line-height: 1.55;
+  border-radius: 0 2px 2px 0;
+}
+.word-example-trans {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-top: 0.35rem;
+  opacity: 0.75;
+}
+
+.word-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+}
+.tag {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  background: var(--paper-dark);
+  color: var(--ink-soft);
+  border-radius: 10px;
+  letter-spacing: 0.02em;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.word-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  font-family: 'JetBrains Mono', monospace;
+  opacity: 0.7;
+}
+.mastery {
+  display: flex;
+  gap: 2px;
+}
+.mastery-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.mastery-dot.filled { background: var(--sage); }
+
+/* ===== Empty state ===== */
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--ink-soft);
+}
+.empty-state .icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.4;
+}
+.empty-state p { margin-bottom: 1rem; }
+
+/* ===== Modal ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(43, 36, 25, 0.5);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 1rem;
+  animation: fadeIn 0.2s ease;
+}
+.modal-overlay.active { display: flex; }
+
+.modal {
+  background: var(--paper);
+  max-width: 560px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 3px;
+  padding: 2rem;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  position: relative;
+  border-top: 4px solid var(--accent);
+}
+
+.modal h2 {
+  font-family: 'Fraunces', serif;
+  font-weight: 500;
+  font-size: 1.6rem;
+  margin-bottom: 1.5rem;
+  color: var(--ink);
+  font-style: italic;
+}
+
+.form-group { margin-bottom: 1.1rem; }
+.form-group label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  margin-bottom: 0.35rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.form-group input,
+.form-group textarea,
+.form-group select {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  background: white;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  border-radius: 2px;
+  transition: border-color 0.2s;
+}
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.form-group textarea {
+  resize: vertical;
+  min-height: 60px;
+  font-family: inherit;
+  line-height: 1.5;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+/* ===== Quick lookup ===== */
+.quick-lookup {
+  background: linear-gradient(135deg, #fff9ef 0%, #faf1dc 100%);
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+.quick-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+.quick-lang {
+  width: 70px;
+  padding: 0.65rem 0.5rem;
+  font-weight: 600;
+  text-align: center;
+}
+.quick-row input {
+  flex: 1;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  background: white;
+  font-family: inherit;
+  font-size: 1.05rem;
+  color: var(--ink);
+  border-radius: 2px;
+}
+.quick-row input:focus { outline: none; border-color: var(--accent); }
+.quick-row .btn { white-space: nowrap; }
+.quick-hint {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin-top: 0.6rem;
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+
+.lookup-spinner .spin {
+  display: inline-block;
+  width: 10px; height: 10px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.edit-details {
+  margin-bottom: 0.5rem;
+}
+.edit-details summary {
+  cursor: pointer;
+  padding: 0.6rem 0.85rem;
+  background: var(--paper-dark);
+  border-radius: 2px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  list-style: none;
+  user-select: none;
+  transition: background 0.2s;
+}
+.edit-details summary::-webkit-details-marker { display: none; }
+.edit-details summary:hover { background: var(--line); color: var(--ink); }
+.edit-details[open] summary {
+  background: var(--paper-dark);
+  color: var(--ink);
+  margin-bottom: 1rem;
+}
+.edit-details[open] summary::before { content: '▾ '; }
+.edit-details:not([open]) summary::before { content: '▸ '; }
+.edit-details[open] summary { content: none; }
+.edit-details[open] summary { padding-bottom: 0.6rem; }
+
+.field-filled {
+  position: relative;
+}
+.field-filled::after {
+  content: '✓ auto-filled';
+  position: absolute;
+  top: 0; right: 0;
+  font-size: 0.7rem;
+  color: var(--sage);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.05em;
+}
+
+/* ===== Study Mode ===== */
+.study-container {
+  max-width: 600px;
+  margin: 1rem auto 0;
+}
+.study-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.progress-bar {
+  flex: 1;
+  height: 2px;
+  background: var(--line);
+  margin: 0 1rem;
+  position: relative;
+  overflow: hidden;
+}
+.progress-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+.flash-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3rem 2rem;
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 4px 20px var(--shadow);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+.flash-card.flipped { background: var(--paper-dark); }
+.flash-card:hover { box-shadow: 0 8px 28px var(--shadow-lg); }
+
+.flash-term {
+  font-size: 2.4rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 1rem;
+  font-family: 'Noto Serif JP', 'Fraunces', serif;
+  letter-spacing: -0.01em;
+}
+.flash-card[data-lang="en"] .flash-term {
+  font-family: 'Fraunces', serif;
+  font-weight: 500;
+  font-style: italic;
+}
+.flash-reading {
+  font-size: 1.1rem;
+  color: var(--ink-soft);
+  font-style: italic;
+  margin-bottom: 1.5rem;
+}
+.flash-speak {
+  background: var(--paper-dark);
+  border: 1px solid var(--line);
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 1.2rem;
+  color: var(--ink);
+  transition: all 0.2s;
+  margin-bottom: 1rem;
+}
+.flash-speak:hover {
+  background: var(--accent);
+  color: var(--paper);
+  border-color: var(--accent);
+  transform: scale(1.05);
+}
+
+.flash-hint {
+  position: absolute;
+  bottom: 1.25rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  letter-spacing: 0.05em;
+  opacity: 0.6;
+}
+
+.flash-meaning {
+  font-size: 1.2rem;
+  color: var(--ink);
+  margin-bottom: 1rem;
+  line-height: 1.55;
+  max-width: 90%;
+  white-space: pre-wrap;
+}
+.flash-example {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  padding: 0.85rem 1rem;
+  background: var(--paper);
+  border-left: 2px solid var(--gold);
+  border-radius: 0 2px 2px 0;
+  margin-top: 0.75rem;
+  max-width: 95%;
+  line-height: 1.55;
+  text-align: left;
+}
+.flash-example-trans {
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+  opacity: 0.7;
+}
+
+.study-controls {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  justify-content: center;
+}
+.study-controls .btn {
+  flex: 1;
+  padding: 0.85rem 1rem;
+  font-size: 0.95rem;
+  max-width: 180px;
+}
+.btn-hard {
+  background: #c44836;
+  color: white;
+  border-color: #c44836;
+}
+.btn-hard:hover { background: #a63b2b; }
+.btn-good {
+  background: var(--sage);
+  color: white;
+  border-color: var(--sage);
+}
+.btn-good:hover { background: #6a8559; }
+
+/* ===== Stats ===== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.stat-card {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 1.25rem 1.4rem;
+  border-radius: 3px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 40px; height: 40px;
+  background: var(--accent);
+  opacity: 0.08;
+  border-radius: 0 0 0 100%;
+}
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.4rem;
+}
+.stat-value {
+  font-family: 'Fraunces', serif;
+  font-size: 2.2rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1;
+}
+.stat-value .small {
+  font-size: 1rem;
+  color: var(--ink-soft);
+  margin-left: 4px;
+}
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.75rem 1.5rem;
+  border-radius: 2px;
+  font-size: 0.9rem;
+  z-index: 200;
+  opacity: 0;
+  transition: all 0.3s ease;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ===== Hide Chinese mode ===== */
+body.hide-zh .zh {
+  visibility: hidden;
+  user-select: none;
+  position: relative;
+}
+body.hide-zh .zh::after {
+  content: '···';
+  position: absolute;
+  left: 0;
+  color: var(--line);
+  letter-spacing: 0.15em;
+}
+
+.eye-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 0.65rem 0.85rem;
+  cursor: pointer;
+  font-size: 1rem;
+  color: var(--ink-soft);
+  transition: all 0.2s;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.eye-btn:hover { border-color: var(--ink); color: var(--ink); }
+.eye-btn.zh-hidden {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+/* ===== Select & compose mode ===== */
+.select-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 0.65rem 0.85rem;
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.select-btn:hover { border-color: var(--ink); color: var(--ink); }
+.select-btn.active {
+  background: var(--indigo);
+  color: var(--paper);
+  border-color: var(--indigo);
+}
+
+.word-checkbox {
+  display: none;
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  z-index: 3;
+}
+.word-checkbox input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+  accent-color: var(--indigo);
+}
+body.select-mode .word-checkbox { display: flex; }
+body.select-mode .word-card { cursor: default; }
+body.select-mode .word-card:hover { transform: none; box-shadow: 0 1px 3px var(--shadow); border-color: var(--line); }
+body.select-mode .word-card.selected {
+  border-color: var(--indigo) !important;
+  box-shadow: 0 0 0 2px rgba(61,90,128,0.18) !important;
+}
+body.select-mode .word-card.selected::before {
+  transform: scaleY(1);
+  background: var(--indigo);
+}
+
+/* Compose bar fixed at bottom */
+.compose-bar {
+  display: none;
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: white;
+  border-top: 2px solid var(--indigo);
+  padding: 0.85rem 1.5rem;
+  z-index: 80;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-shadow: 0 -4px 24px var(--shadow-lg);
+  flex-wrap: wrap;
+}
+body.select-mode .compose-bar { display: flex; }
+body.select-mode .container { padding-bottom: 6rem; }
+
+.compose-info {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  font-family: 'JetBrains Mono', monospace;
+}
+.compose-info strong { color: var(--indigo); font-size: 1rem; }
+.compose-bar-actions { display: flex; gap: 0.6rem; }
+
+/* ===== Story Modal ===== */
+.story-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(43,36,25,0.5);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 120;
+  padding: 1rem;
+}
+.story-overlay.active { display: flex; animation: fadeIn 0.2s ease; }
+
+.story-modal {
+  background: var(--paper);
+  max-width: 680px;
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 3px;
+  padding: 2rem 2.2rem;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.28);
+  border-top: 4px solid var(--indigo);
+}
+.story-modal h2 {
+  font-family: 'Fraunces', serif;
+  font-weight: 500;
+  font-size: 1.5rem;
+  color: var(--indigo);
+  font-style: italic;
+  margin-bottom: 0.3rem;
+}
+.story-words-used {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.story-words-used .stag {
+  background: rgba(61,90,128,0.1);
+  color: var(--indigo);
+  padding: 1px 7px;
+  border-radius: 10px;
+}
+.story-body {
+  font-size: 1.05rem;
+  line-height: 1.95;
+  color: var(--ink);
+  white-space: pre-wrap;
+  font-family: 'Noto Serif JP', 'Fraunces', serif;
+}
+.story-body mark {
+  background: rgba(201,169,97,0.35);
+  border-radius: 2px;
+  padding: 0 2px;
+  font-weight: 600;
+  font-style: normal;
+}
+.story-zh {
+  margin-top: 1.4rem;
+  padding-top: 1.2rem;
+  border-top: 1px dashed var(--line);
+  font-size: 0.95rem;
+  line-height: 1.85;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+}
+.story-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.story-loading {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--ink-soft);
+}
+.story-loading p { margin-bottom: 0.5rem; }
+.dot-anim::after {
+  content: '';
+  animation: dotdot 1.2s steps(4, end) infinite;
+}
+@keyframes dotdot {
+  0%   { content: ''; }
+  25%  { content: '.'; }
+  50%  { content: '..'; }
+  75%  { content: '...'; }
+}
+
+/* ===== Story View (Tab) ===== */
+.story-view-container {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+  min-height: 520px;
+}
+
+.story-left {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+  position: sticky;
+  top: 1rem;
+}
+.story-left-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-dark);
+}
+.story-left-header h3 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.03em;
+}
+.story-left-actions { display: flex; gap: 0.35rem; }
+
+.story-filter-row {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.story-filter-row select {
+  flex: 1;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  background: white;
+  font-family: inherit;
+  font-size: 0.82rem;
+  border-radius: 2px;
+}
+.story-filter-row select:focus { outline: none; border-color: var(--accent); }
+
+.story-word-list {
+  max-height: 520px;
+  overflow-y: auto;
+}
+.sv-word-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--paper-dark);
+  cursor: pointer;
+  transition: background 0.15s;
+  user-select: none;
+}
+.sv-word-item:hover { background: var(--paper); }
+.sv-word-item.selected { background: rgba(61,90,128,0.07); }
+.sv-word-item input[type="checkbox"] {
+  width: 15px; height: 15px;
+  accent-color: var(--indigo);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.sv-word-label { flex: 1; min-width: 0; }
+.sv-word-term {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sv-word-lang {
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--paper-dark);
+  padding: 1px 5px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* Right panel */
+.story-right {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.story-right-header {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.75rem 1rem;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+}
+.story-selected-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.sv-placeholder { font-size: 0.85rem; color: var(--ink-soft); font-style: italic; }
+.sv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: rgba(61,90,128,0.1);
+  color: var(--indigo);
+  border: 1px solid rgba(61,90,128,0.2);
+  padding: 2px 8px 2px 9px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-family: 'JetBrains Mono', monospace;
+}
+.sv-pill-x {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--indigo);
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0;
+  opacity: 0.6;
+}
+.sv-pill-x:hover { opacity: 1; }
+
+.story-options {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.story-options select {
+  flex: 1;
+  min-width: 140px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  background: white;
+  font-family: inherit;
+  font-size: 0.92rem;
+  border-radius: 2px;
+}
+.story-options select:focus { outline: none; border-color: var(--indigo); }
+
+.sv-result-area {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  min-height: 360px;
+  padding: 1.75rem 2rem;
+}
+.sv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.sv-story-body {
+  font-size: 1.05rem;
+  line-height: 2;
+  color: var(--ink);
+  white-space: pre-wrap;
+  font-family: 'Noto Serif JP', 'Fraunces', serif;
+}
+.sv-story-body mark {
+  background: rgba(201,169,97,0.35);
+  border-radius: 2px;
+  padding: 0 2px;
+  font-weight: 600;
+}
+.sv-story-zh {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--line);
+  font-size: 0.95rem;
+  line-height: 1.9;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+}
+.sv-story-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.sv-story-actions { display: flex; gap: 0.5rem; }
+
+@media (max-width: 800px) {
+  .story-view-container {
+    grid-template-columns: 1fr;
+  }
+  .story-left { position: static; }
+  .story-word-list { max-height: 260px; }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .container { padding: 1rem 1rem 3rem; }
+  .brand .logo { font-size: 2rem; }
+  .brand .sub { font-size: 1.1rem; }
+  .brand .kanji { display: none; }
+  .flash-card { padding: 2rem 1.25rem; min-height: 280px; }
+  .flash-term { font-size: 1.8rem; }
+  .form-row { grid-template-columns: 1fr; }
+  nav.tabs button { padding: 0.75rem 1rem; font-size: 0.9rem; }
+}
+
+/* ===== Settings ===== */
+.settings-section {
+  background: white;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  margin-bottom: 1rem;
+}
+.settings-section h3 {
+  font-family: 'Fraunces', serif;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--accent);
+  margin-bottom: 1rem;
+  font-size: 1.2rem;
+}
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--paper-dark);
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-row label { color: var(--ink); font-size: 0.95rem; }
+.settings-row .hint {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="brand">
+      <span class="logo">Word</span><span class="sub">単語帳</span>
+      <span class="kanji">学而時習之</span>
+    </div>
+    <div class="lang-switch">
+      <button data-lang="all" class="active">All</button>
+      <button data-lang="en">English</button>
+      <button data-lang="ja">日本語</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button data-view="list" class="active">単語一覧 <span class="tab-count" id="count-list">0</span></button>
+    <button data-view="study">暗記モード</button>
+    <button data-view="story">文章 ✍️</button>
+    <button data-view="stats">統計</button>
+    <button data-view="settings">設定</button>
+  </nav>
+
+  <!-- List view -->
+  <section class="view active" id="view-list">
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="text" id="search" placeholder="検索 / Search by word, meaning, or tag...">
+      </div>
+      <select id="filter-tag"><option value="">All tags</option></select>
+      <select id="sort-by">
+        <option value="recent">Recent</option>
+        <option value="alpha">A-Z / あ-ん</option>
+        <option value="mastery-low">Mastery ↑</option>
+        <option value="mastery-high">Mastery ↓</option>
+      </select>
+      <button class="eye-btn" id="btn-eye" title="隐藏/显示中文翻译">👁</button>
+      <button class="btn btn-accent" id="btn-add">+ 追加</button>
+    </div>
+    <div class="word-grid" id="word-list"></div>
+  </section>
+
+  <!-- Study view -->
+  <section class="view" id="view-study">
+    <div class="study-container">
+      <div class="toolbar" style="margin-bottom: 1rem;">
+        <select id="study-tag" style="flex:1;"><option value="">All tags</option></select>
+        <select id="study-lang">
+          <option value="all">Both languages</option>
+          <option value="en">English only</option>
+          <option value="ja">日本語 only</option>
+        </select>
+        <select id="study-mode">
+          <option value="all">All words</option>
+          <option value="weak">Weakest first</option>
+          <option value="random">Random</option>
+        </select>
+        <button class="btn btn-primary" id="btn-start-study">Start</button>
+      </div>
+      <div id="study-area"></div>
+    </div>
+  </section>
+
+  <!-- Story view -->
+  <section class="view" id="view-story">
+    <div class="story-view-container">
+
+      <!-- Left: word selector -->
+      <div class="story-left">
+        <div class="story-left-header">
+          <h3>选择单词</h3>
+          <div class="story-left-actions">
+            <button class="btn btn-ghost" id="sv-select-all" style="font-size:0.82rem;padding:0.4rem 0.75rem;">全选</button>
+            <button class="btn btn-ghost" id="sv-clear-all" style="font-size:0.82rem;padding:0.4rem 0.75rem;">清空</button>
+          </div>
+        </div>
+        <div class="story-filter-row">
+          <select id="sv-filter-tag"><option value="">All tags</option></select>
+          <select id="sv-filter-lang">
+            <option value="all">All</option>
+            <option value="en">EN</option>
+            <option value="ja">日</option>
+          </select>
+        </div>
+        <div class="story-word-list" id="sv-word-list"></div>
+      </div>
+
+      <!-- Right: generation area -->
+      <div class="story-right">
+        <div class="story-right-header">
+          <div class="story-selected-pills" id="sv-selected-pills">
+            <span class="sv-placeholder">← 从左侧选择单词后生成文章</span>
+          </div>
+        </div>
+
+        <div class="story-options">
+          <select id="sv-style">
+            <option value="business">💼 商务/就活 (Business)</option>
+            <option value="daily">☕ 日常对话 (Daily life)</option>
+            <option value="academic">📖 学术文章 (Academic)</option>
+            <option value="narrative">✨ 叙事故事 (Narrative)</option>
+          </select>
+          <select id="sv-length">
+            <option value="short">短文 ~120词</option>
+            <option value="medium" selected>中篇 ~200词</option>
+            <option value="long">长篇 ~320词</option>
+          </select>
+          <button class="btn" id="sv-generate"
+            style="background:var(--indigo);color:white;border-color:var(--indigo);white-space:nowrap;">
+            <span id="sv-gen-label">✨ 生成文章</span>
+            <span id="sv-gen-spin" style="display:none;"><span class="spin"></span> 生成中...</span>
+          </button>
+        </div>
+
+        <div id="sv-result" class="sv-result-area">
+          <div class="sv-empty">
+            <div style="font-size:2.5rem;margin-bottom:1rem;opacity:0.3;">✍️</div>
+            <p>选择几个单词，点击「生成文章」</p>
+            <p style="font-size:0.82rem;margin-top:0.4rem;opacity:0.7;">AI 会把它们自然地融入一篇文章，并附上中文翻译</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Stats view -->
+  <section class="view" id="view-stats">
+    <div class="stats-grid" id="stats-grid"></div>
+    <div class="settings-section">
+      <h3>Tag Distribution</h3>
+      <div id="tag-stats"></div>
+    </div>
+  </section>
+
+  <!-- Settings view -->
+  <section class="view" id="view-settings">
+    <div class="settings-section">
+      <h3>AI Auto-fill (Cerebras)</h3>
+      <div class="settings-row">
+        <div>
+          <label>Cerebras API Key</label>
+          <span class="hint" id="apikey-status">Used for auto-filling word definitions and examples</span>
+        </div>
+        <button class="btn" id="btn-set-apikey">Set key</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>Voice Settings</h3>
+      <div class="settings-row">
+        <div>
+          <label>English voice</label>
+          <span class="hint">Used when pronouncing English words</span>
+        </div>
+        <select id="voice-en" style="max-width: 260px;"></select>
+      </div>
+      <div class="settings-row">
+        <div>
+          <label>Japanese voice</label>
+          <span class="hint">Used when pronouncing Japanese words</span>
+        </div>
+        <select id="voice-ja" style="max-width: 260px;"></select>
+      </div>
+      <div class="settings-row">
+        <div>
+          <label>Speech rate</label>
+          <span class="hint">Slower speech helps learning</span>
+        </div>
+        <select id="voice-rate" style="max-width: 260px;">
+          <option value="0.7">Slow (0.7x)</option>
+          <option value="0.85" selected>Normal-slow (0.85x)</option>
+          <option value="1">Normal (1x)</option>
+          <option value="1.15">Fast (1.15x)</option>
+        </select>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>Data</h3>
+      <div class="settings-row">
+        <div>
+          <label>Export words</label>
+          <span class="hint">Download a JSON backup of all your words</span>
+        </div>
+        <button class="btn" id="btn-export">Export JSON</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <label>Import words</label>
+          <span class="hint">Merge JSON file into your wordbook</span>
+        </div>
+        <input type="file" id="import-file" accept=".json" style="display:none;">
+        <button class="btn" id="btn-import">Import JSON</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <label>Load sample words</label>
+          <span class="hint">Add 20 curated examples (EN + JA) to try it out</span>
+        </div>
+        <button class="btn" id="btn-sample">Load samples</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <label style="color: var(--accent);">Clear all</label>
+          <span class="hint">Delete every word (cannot be undone)</span>
+        </div>
+        <button class="btn btn-ghost" id="btn-clear">Clear all</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal">
+    <h2 id="modal-title">New word</h2>
+
+    <!-- Quick lookup area -->
+    <div class="quick-lookup" id="quick-lookup">
+      <div class="quick-row">
+        <select id="f-lang" class="quick-lang">
+          <option value="en">EN</option>
+          <option value="ja">日</option>
+        </select>
+        <input type="text" id="f-term" placeholder="Type a word and press Enter to auto-fill / 単語を入力してEnter" />
+        <button class="btn btn-accent" id="btn-lookup">
+          <span class="lookup-label">✨ Lookup</span>
+          <span class="lookup-spinner" style="display:none;">
+            <span class="spin"></span> querying...
+          </span>
+        </button>
+      </div>
+      <div class="quick-hint">Powered by Claude · just type the word, everything else is auto-filled · 只填单词即可</div>
+    </div>
+
+    <!-- Auto-filled preview (collapsible) -->
+    <details id="details-edit" class="edit-details">
+      <summary>Review / edit details ▾</summary>
+
+      <div class="form-group">
+        <label>Reading / 読み方</label>
+        <input type="text" id="f-reading" placeholder="Pronunciation / furigana" />
+      </div>
+      <div class="form-group">
+        <label>Meaning / 意味 *</label>
+        <textarea id="f-meaning" placeholder="Definition"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Example sentence / 例文</label>
+        <textarea id="f-example" placeholder="Example sentence"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Example translation / 例文の翻訳</label>
+        <textarea id="f-example-trans" placeholder="Translation of example"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Tags (comma-separated)</label>
+        <input type="text" id="f-tags" placeholder="e.g., business, 面接" />
+      </div>
+      <div class="form-group">
+        <label>Notes / メモ</label>
+        <textarea id="f-notes" placeholder="Usage notes, nuance..."></textarea>
+      </div>
+    </details>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btn-cancel">Cancel</button>
+      <button class="btn btn-primary" id="btn-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="modal-apikey">
+  <div class="modal" style="max-width: 480px;">
+    <h2>Cerebras API Key</h2>
+    <p style="color: var(--ink-soft); font-size: 0.92rem; margin-bottom: 1rem; line-height: 1.6;">
+      To auto-fill words using AI, enter your Cerebras API key. It's stored locally on your device only.
+      <br><br>
+      Cerebras offers <strong>1,000,000 free tokens per day</strong> — no credit card needed. That's enough to look up ~2,000 words per day for free.
+    </p>
+    <p style="color: var(--ink-soft); font-size: 0.85rem; margin-bottom: 1.25rem;">
+      Get a free key at <a href="https://cloud.cerebras.ai" target="_blank" style="color: var(--accent);">cloud.cerebras.ai</a> → API Keys
+    </p>
+    <div class="form-group">
+      <label>API Key (csk-...)</label>
+      <input type="password" id="f-apikey" placeholder="csk-..." />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btn-apikey-cancel">Cancel</button>
+      <button class="btn btn-primary" id="btn-apikey-save">Save & continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- Retry Modal -->
+<div class="modal-overlay" id="modal-retry">
+  <div class="modal" style="max-width: 460px;">
+    <h2>Lookup failed</h2>
+    <p id="retry-message" style="color: var(--ink-soft); margin-bottom: 1.5rem; line-height: 1.6;"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btn-retry-manual">Fill manually</button>
+      <button class="btn btn-primary" id="btn-retry">Retry</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================
+   WORDBOOK APP
+   ============================================ */
+
+const STORAGE_KEY = 'wordbook:all-words';
+const SETTINGS_KEY = 'wordbook:settings';
+const APIKEY_KEY = 'wordbook:api-key';
+
+let state = {
+  words: [],
+  settings: {
+    voiceEn: null,
+    voiceJa: null,
+    rate: 0.85,
+  },
+  apiKey: null,
+  currentView: 'list',
+  langFilter: 'all',
+  editingId: null,
+  quickLookup: {
+    inFlight: false,
+    lastTerm: null,
+    lastLang: null,
+  },
+  study: {
+    queue: [],
+    idx: 0,
+    revealed: false,
+  },
+};
+
+/* ---------- Supabase config ---------- */
+const SUPABASE_URL = 'https://dmlqhludmohukkwzjwda.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRtbHFobHVkbW9odWtrd3pqd2RhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1ODg1MzIsImV4cCI6MjA5MjE2NDUzMn0.ME_aUXDiB-JLWq1UX774I5iGHf3kswKO6Z3kqyFqNdw';
+
+function sbHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+    'Prefer': 'return=representation',
+  };
+}
+
+/* ---------- Storage — Supabase for words, localStorage for settings/key ---------- */
+async function loadWords() {
+  try {
+    showToast('⏳ 正在同步单词...');
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/words?order=updated_at.desc`, {
+      headers: sbHeaders(),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rows = await res.json();
+    state.words = rows.map(r => ({
+      id: r.id,
+      lang: r.lang,
+      term: r.term,
+      reading: r.reading || '',
+      meaning: r.meaning || '',
+      example: r.example || '',
+      exampleTrans: r.example_trans || '',
+      tags: r.tags || [],
+      notes: r.notes || '',
+      mastery: r.mastery || 0,
+      reviewCount: r.review_count || 0,
+      lastReviewed: r.last_reviewed,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+    showToast(`✓ 已同步 ${state.words.length} 个单词`);
+  } catch (e) {
+    showToast('⚠️ 同步失败，使用本地缓存');
+    // Fallback to localStorage cache
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) state.words = JSON.parse(raw);
+    } catch (_) {}
+  }
+}
+
+async function saveWord_db(word) {
+  // Upsert single word to Supabase
+  const row = {
+    id: word.id,
+    lang: word.lang,
+    term: word.term,
+    reading: word.reading || null,
+    meaning: word.meaning || null,
+    example: word.example || null,
+    example_trans: word.exampleTrans || null,
+    tags: word.tags || [],
+    notes: word.notes || null,
+    mastery: word.mastery || 0,
+    review_count: word.reviewCount || 0,
+    last_reviewed: word.lastReviewed || null,
+    created_at: word.createdAt || Date.now(),
+    updated_at: word.updatedAt || Date.now(),
+  };
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/words`, {
+    method: 'POST',
+    headers: { ...sbHeaders(), 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(row),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err);
+  }
+  // Update localStorage cache
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.words));
+}
+
+async function deleteWord_db(id) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/words?id=eq.${id}`, {
+    method: 'DELETE',
+    headers: sbHeaders(),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.words));
+}
+
+async function updateWordField_db(id, fields) {
+  // fields: { mastery, review_count, last_reviewed, updated_at }
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/words?id=eq.${id}`, {
+    method: 'PATCH',
+    headers: { ...sbHeaders(), 'Prefer': 'return=minimal' },
+    body: JSON.stringify(fields),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.words));
+}
+
+// Settings & API key stay in localStorage (device-specific)
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) state.settings = { ...state.settings, ...JSON.parse(raw) };
+  } catch (e) {}
+  try {
+    const key = localStorage.getItem(APIKEY_KEY);
+    if (key) state.apiKey = key;
+  } catch (e) {}
+}
+
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); } catch (e) {}
+}
+
+function saveApiKey(key) {
+  state.apiKey = key;
+  try { localStorage.setItem(APIKEY_KEY, key); } catch (e) {}
+  updateApiKeyStatus();
+}
+
+function updateApiKeyStatus() {
+  const el = document.getElementById('apikey-status');
+  if (!el) return;
+  if (state.apiKey) {
+    const masked = state.apiKey.slice(0, 10) + '...' + state.apiKey.slice(-4);
+    el.innerHTML = `<span style="color: var(--sage);">✓ Key saved</span> · <code style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;">${masked}</code>`;
+  } else {
+    el.textContent = 'No key set — click to configure';
+  }
+}
+
+/* ---------- Utilities ---------- */
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+/* ---------- Speech ---------- */
+let voices = [];
+function loadVoices() {
+  voices = speechSynthesis.getVoices();
+  populateVoiceSelects();
+}
+speechSynthesis.onvoiceschanged = loadVoices;
+
+function populateVoiceSelects() {
+  const enSel = document.getElementById('voice-en');
+  const jaSel = document.getElementById('voice-ja');
+  const enVoices = voices.filter(v => v.lang.startsWith('en'));
+  const jaVoices = voices.filter(v => v.lang.startsWith('ja'));
+
+  enSel.innerHTML = '<option value="">(default)</option>' +
+    enVoices.map(v => `<option value="${v.name}" ${state.settings.voiceEn === v.name ? 'selected' : ''}>${v.name} · ${v.lang}</option>`).join('');
+  jaSel.innerHTML = '<option value="">(default)</option>' +
+    jaVoices.map(v => `<option value="${v.name}" ${state.settings.voiceJa === v.name ? 'selected' : ''}>${v.name} · ${v.lang}</option>`).join('');
+}
+
+function speak(text, lang) {
+  if (!text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
+  u.rate = parseFloat(state.settings.rate) || 0.85;
+  const voiceName = lang === 'ja' ? state.settings.voiceJa : state.settings.voiceEn;
+  if (voiceName) {
+    const v = voices.find(v => v.name === voiceName);
+    if (v) u.voice = v;
+  } else {
+    // Pick a sensible default
+    const match = voices.find(v => v.lang.startsWith(lang === 'ja' ? 'ja' : 'en'));
+    if (match) u.voice = match;
+  }
+  speechSynthesis.speak(u);
+}
+
+/* ---------- Claude API lookup ---------- */
+function buildLookupPrompt(term, lang) {
+  if (lang === 'en') {
+    return `/no_think
+You are a bilingual dictionary for a Chinese learner of English. Look up: "${term}"
+
+Return ONLY a raw JSON object — no markdown fences, no explanation, no preamble:
+{
+  "term": "canonical spelling",
+  "reading": "IPA in slashes e.g. /ˌserənˈdipədi/",
+  "meaningEn": "concise English definition, 1-2 sentences",
+  "meaningZh": "简洁中文释义，1-2句",
+  "example": "one natural example sentence (business/daily/study context)",
+  "exampleZh": "例句中文翻译",
+  "tags": ["2-4 tags from: vocabulary, business, IT, academic, daily, C1, C2, GRE"],
+  "notes": "brief usage tip or nuance in Chinese, or empty string"
+}`;
+  } else {
+    return `/no_think
+あなたは中国語話者向けの日本語辞書です。「${term}」を調べてください。
+
+マークダウンや説明なし、純粋なJSONのみを返してください：
+{
+  "term": "正規形（漢字表記）",
+  "reading": "ひらがな読み（カタカナ語ならカタカナ）",
+  "meaningJa": "シンプルな日本語定義、1-2文",
+  "meaningZh": "简洁中文释义，1-2句",
+  "example": "自然な例文1つ（ビジネス・就活・日常など実用的な文脈）",
+  "exampleZh": "例文の中国語翻訳",
+  "tags": ["2-4個のタグ、例: ビジネス, 面接, N1, 慣用句, IT, 日常, 擬態語"],
+  "notes": "使い方のコツ・ニュアンス（中国語で）、なければ空文字列"
+}`;
+  }
+}
+
+async function callClaudeAPI(term, lang) {
+  if (!state.apiKey) throw new Error('NO_API_KEY');
+  const prompt = buildLookupPrompt(term, lang);
+
+  const response = await fetch('https://api.cerebras.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: 'qwen-3-235b-a22b-instruct-2507',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: prompt }],
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    let errMsg = `HTTP ${response.status}`;
+    try {
+      const errJson = JSON.parse(errText);
+      if (errJson.error && errJson.error.message) errMsg = errJson.error.message;
+    } catch {}
+    if (response.status === 401) throw new Error('INVALID_KEY: ' + errMsg);
+    throw new Error(errMsg);
+  }
+
+  const data = await response.json();
+  // OpenAI-compatible response format
+  const text = data.choices?.[0]?.message?.content?.trim() || '';
+  if (!text) throw new Error('Empty response from Cerebras');
+
+  // Strip markdown fences and <think> blocks (Qwen3 reasoning mode)
+  const cleaned = text
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+
+  let parsed;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Could not parse response as JSON');
+    parsed = JSON.parse(match[0]);
+  }
+
+  if (!parsed.meaningZh || (!parsed.meaningEn && !parsed.meaningJa)) {
+    throw new Error('Response missing required fields');
+  }
+
+  return parsed;
+}
+
+function formatMeaning(result, lang) {
+  // Combine original-language meaning + Chinese meaning
+  if (lang === 'en') {
+    return `${result.meaningEn || ''}\n\n${result.meaningZh || ''}`.trim();
+  } else {
+    return `${result.meaningJa || ''}\n\n${result.meaningZh || ''}`.trim();
+  }
+}
+
+async function performLookup() {
+  const term = document.getElementById('f-term').value.trim();
+  const lang = document.getElementById('f-lang').value;
+
+  if (!term) {
+    showToast('Please enter a word first');
+    document.getElementById('f-term').focus();
+    return;
+  }
+
+  // Check API key first
+  if (!state.apiKey) {
+    state.quickLookup.lastTerm = term;
+    state.quickLookup.lastLang = lang;
+    openApiKeyModal();
+    return;
+  }
+
+  setLookupLoading(true);
+  try {
+    const result = await callClaudeAPI(term, lang);
+    populateFormFromResult(result, lang);
+    // Auto-expand details so user can see filled fields
+    document.getElementById('details-edit').open = true;
+    showToast('Auto-filled ✓');
+  } catch (err) {
+    if (err.message.startsWith('INVALID_KEY')) {
+      showToast('Cerebras key invalid. Please re-enter.');
+      saveApiKey('');
+      state.quickLookup.lastTerm = term;
+      state.quickLookup.lastLang = lang;
+      openApiKeyModal();
+    } else {
+      openRetryModal(err.message || 'Unknown error');
+    }
+  } finally {
+    setLookupLoading(false);
+  }
+}
+
+function setLookupLoading(loading) {
+  state.quickLookup.inFlight = loading;
+  const btn = document.getElementById('btn-lookup');
+  btn.disabled = loading;
+  btn.querySelector('.lookup-label').style.display = loading ? 'none' : '';
+  btn.querySelector('.lookup-spinner').style.display = loading ? '' : 'none';
+}
+
+function populateFormFromResult(result, lang) {
+  // Canonical term (may correct the user's casing/form)
+  if (result.term) document.getElementById('f-term').value = result.term;
+  if (result.reading) document.getElementById('f-reading').value = result.reading;
+  document.getElementById('f-meaning').value = formatMeaning(result, lang);
+  if (result.example) document.getElementById('f-example').value = result.example;
+  if (result.exampleZh) document.getElementById('f-example-trans').value = result.exampleZh;
+  if (Array.isArray(result.tags)) {
+    document.getElementById('f-tags').value = result.tags.join(', ');
+  }
+  if (result.notes) document.getElementById('f-notes').value = result.notes;
+}
+
+function openApiKeyModal() {
+  document.getElementById('modal-apikey').classList.add('active');
+  setTimeout(() => document.getElementById('f-apikey').focus(), 100);
+}
+
+function closeApiKeyModal() {
+  document.getElementById('modal-apikey').classList.remove('active');
+}
+
+function openRetryModal(msg) {
+  document.getElementById('retry-message').textContent = msg;
+  document.getElementById('modal-retry').classList.add('active');
+}
+
+function closeRetryModal() {
+  document.getElementById('modal-retry').classList.remove('active');
+}
+
+/* ---------- Rendering: list ---------- */
+function render() {
+  renderList();
+  updateCounts();
+  populateTagFilters();
+}
+
+function getFilteredWords() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const tag = document.getElementById('filter-tag').value;
+  const sort = document.getElementById('sort-by').value;
+
+  let arr = state.words.slice();
+
+  if (state.langFilter !== 'all') {
+    arr = arr.filter(w => w.lang === state.langFilter);
+  }
+  if (tag) {
+    arr = arr.filter(w => (w.tags || []).includes(tag));
+  }
+  if (q) {
+    arr = arr.filter(w => {
+      const hay = [w.term, w.reading, w.meaning, w.example, w.exampleTrans, w.notes, (w.tags || []).join(' ')].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  if (sort === 'alpha') {
+    arr.sort((a, b) => (a.term || '').localeCompare(b.term || ''));
+  } else if (sort === 'mastery-low') {
+    arr.sort((a, b) => (a.mastery || 0) - (b.mastery || 0));
+  } else if (sort === 'mastery-high') {
+    arr.sort((a, b) => (b.mastery || 0) - (a.mastery || 0));
+  } else {
+    arr.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
+
+  return arr;
+}
+
+function renderList() {
+  const arr = getFilteredWords();
+  const list = document.getElementById('word-list');
+
+  if (arr.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state" style="grid-column: 1 / -1;">
+        <div class="icon">✒️</div>
+        <p>${state.words.length === 0 ? 'まだ単語がありません / No words yet.' : 'No matches for your filter.'}</p>
+        ${state.words.length === 0 ? '<button class="btn btn-accent" onclick="document.getElementById(\'btn-add\').click()">Add your first word</button>' : ''}
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = arr.map(w => cardHtml(w)).join('');
+}
+
+function cardHtml(w) {
+  const tags = (w.tags || []).map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('');
+  const mastery = w.mastery || 0;
+  const dots = [0,1,2,3,4].map(i =>
+    `<span class="mastery-dot ${i < mastery ? 'filled' : ''}"></span>`
+  ).join('');
+
+  // Split meaning into original-lang part and Chinese part (separated by \n\n)
+  const meaningParts = (w.meaning || '').split('\n\n');
+  const meaningOrig = escapeHtml(meaningParts[0] || '');
+  const meaningZh = meaningParts.length > 1 ? escapeHtml(meaningParts.slice(1).join('\n\n')) : '';
+
+  return `
+    <div class="word-card" data-id="${w.id}" data-lang="${w.lang}" onclick="openEdit('${w.id}')">>
+      <div class="word-header">
+        <div class="word-term">${escapeHtml(w.term)}</div>
+        <div class="word-actions">
+          <button class="icon-btn speak" onclick="event.stopPropagation(); speak('${escapeHtml(w.term).replaceAll("'","\\'")}', '${w.lang}')" title="Pronounce">🔊</button>
+          <button class="icon-btn" onclick="event.stopPropagation(); deleteWord('${w.id}')" title="Delete">✕</button>
+        </div>
+      </div>
+      ${w.reading ? `<div class="word-reading">${escapeHtml(w.reading)}</div>` : ''}
+      <div class="word-meaning">${meaningOrig}${meaningZh ? `<span class="zh" style="display:block;margin-top:0.3em;color:var(--ink-soft);font-size:0.92em;">${meaningZh}</span>` : ''}</div>
+      ${w.example ? `
+        <div class="word-example">
+          ${escapeHtml(w.example)}
+          ${w.exampleTrans ? `<div class="word-example-trans zh">${escapeHtml(w.exampleTrans)}</div>` : ''}
+        </div>` : ''}
+      ${tags ? `<div class="word-tags">${tags}</div>` : ''}
+      <div class="word-meta">
+        <span>${w.lang === 'ja' ? '日' : 'EN'}</span>
+        <div class="mastery" title="Mastery: ${mastery}/5">${dots}</div>
+      </div>
+    </div>
+  `;
+}
+
+function updateCounts() {
+  let arr = state.words;
+  if (state.langFilter !== 'all') arr = arr.filter(w => w.lang === state.langFilter);
+  document.getElementById('count-list').textContent = arr.length;
+}
+
+function populateTagFilters() {
+  const allTags = [...new Set(state.words.flatMap(w => w.tags || []))].sort();
+  const selects = [document.getElementById('filter-tag'), document.getElementById('study-tag')];
+  selects.forEach(sel => {
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">All tags</option>' +
+      allTags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    sel.value = prev;
+  });
+}
+
+/* ---------- Modal (add/edit) ---------- */
+function openEdit(id) {
+  state.editingId = id;
+  const w = id ? state.words.find(x => x.id === id) : null;
+  document.getElementById('modal-title').textContent = w ? 'Edit word' : 'New word';
+  document.getElementById('f-lang').value = w?.lang || (state.langFilter === 'ja' ? 'ja' : 'en');
+  document.getElementById('f-term').value = w?.term || '';
+  document.getElementById('f-reading').value = w?.reading || '';
+  document.getElementById('f-meaning').value = w?.meaning || '';
+  document.getElementById('f-example').value = w?.example || '';
+  document.getElementById('f-example-trans').value = w?.exampleTrans || '';
+  document.getElementById('f-tags').value = (w?.tags || []).join(', ');
+  document.getElementById('f-notes').value = w?.notes || '';
+  // Hide quick-lookup when editing existing word
+  document.getElementById('quick-lookup').style.display = w ? 'none' : '';
+  // Auto-expand details when editing existing word
+  document.getElementById('details-edit').open = !!w;
+  document.getElementById('modal-edit').classList.add('active');
+  setTimeout(() => document.getElementById('f-term').focus(), 100);
+}
+
+function closeEdit() {
+  document.getElementById('modal-edit').classList.remove('active');
+  state.editingId = null;
+}
+
+async function saveWord() {
+  const term = document.getElementById('f-term').value.trim();
+  const meaning = document.getElementById('f-meaning').value.trim();
+  if (!term || !meaning) { showToast('Word and meaning are required'); return; }
+  const tags = document.getElementById('f-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+
+  const data = {
+    lang: document.getElementById('f-lang').value,
+    term,
+    reading: document.getElementById('f-reading').value.trim(),
+    meaning,
+    example: document.getElementById('f-example').value.trim(),
+    exampleTrans: document.getElementById('f-example-trans').value.trim(),
+    tags,
+    notes: document.getElementById('f-notes').value.trim(),
+    updatedAt: Date.now(),
+  };
+
+  if (state.editingId) {
+    const w = state.words.find(x => x.id === state.editingId);
+    Object.assign(w, data);
+    try { await saveWord_db(w); } catch (e) { showToast('⚠️ Sync failed: ' + e.message); }
+  } else {
+    const w = { id: uid(), ...data, createdAt: Date.now(), mastery: 0, reviewCount: 0 };
+    state.words.unshift(w);
+    try { await saveWord_db(w); } catch (e) { showToast('⚠️ Sync failed: ' + e.message); }
+  }
+
+  closeEdit();
+  render();
+  showToast('✓ Saved');
+}
+
+async function deleteWord(id) {
+  if (!confirm('Delete this word?')) return;
+  state.words = state.words.filter(w => w.id !== id);
+  try { await deleteWord_db(id); } catch (e) { showToast('⚠️ Sync failed: ' + e.message); }
+  render();
+  showToast('Deleted');
+}
+
+/* ---------- Study mode ---------- */
+function startStudy() {
+  const tag = document.getElementById('study-tag').value;
+  const lang = document.getElementById('study-lang').value;
+  const mode = document.getElementById('study-mode').value;
+
+  let pool = state.words.slice();
+  if (lang !== 'all') pool = pool.filter(w => w.lang === lang);
+  if (tag) pool = pool.filter(w => (w.tags || []).includes(tag));
+
+  if (pool.length === 0) {
+    showToast('No words to study');
+    return;
+  }
+
+  if (mode === 'weak') {
+    pool.sort((a, b) => (a.mastery || 0) - (b.mastery || 0));
+  } else if (mode === 'random') {
+    pool.sort(() => Math.random() - 0.5);
+  }
+
+  state.study = { queue: pool, idx: 0, revealed: false };
+  renderStudy();
+}
+
+function renderStudy() {
+  const area = document.getElementById('study-area');
+  const { queue, idx, revealed } = state.study;
+
+  if (queue.length === 0) {
+    area.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">📚</div>
+        <p>Choose filters above and click <b>Start</b> to begin studying.</p>
+      </div>`;
+    return;
+  }
+
+  if (idx >= queue.length) {
+    area.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🎉</div>
+        <p>お疲れ様でした！ Session complete.</p>
+        <p style="margin-top: 0.5rem; font-size: 0.9rem;">Reviewed ${queue.length} word${queue.length > 1 ? 's' : ''}.</p>
+        <button class="btn btn-accent" onclick="startStudy()" style="margin-top: 1rem;">Study again</button>
+      </div>`;
+    return;
+  }
+
+  const w = queue[idx];
+  const percent = (idx / queue.length) * 100;
+
+  area.innerHTML = `
+    <div class="study-progress">
+      <span>${idx + 1} / ${queue.length}</span>
+      <div class="progress-bar"><div class="progress-fill" style="width: ${percent}%"></div></div>
+      <span>${w.lang === 'ja' ? '日本語' : 'English'}</span>
+    </div>
+    <div class="flash-card ${revealed ? 'flipped' : ''}" data-lang="${w.lang}" onclick="toggleReveal()">
+      <div class="flash-term">${escapeHtml(w.term)}</div>
+      ${revealed && w.reading ? `<div class="flash-reading">${escapeHtml(w.reading)}</div>` : ''}
+      <button class="flash-speak" onclick="event.stopPropagation(); speak('${escapeHtml(w.term).replaceAll("'","\\'")}', '${w.lang}')">🔊</button>
+      ${revealed ? `
+        <div class="flash-meaning">${escapeHtml(w.meaning)}</div>
+        ${w.example ? `
+          <div class="flash-example">
+            ${escapeHtml(w.example)}
+            ${w.exampleTrans ? `<div class="flash-example-trans">${escapeHtml(w.exampleTrans)}</div>` : ''}
+          </div>` : ''}
+      ` : ''}
+      <div class="flash-hint">${revealed ? 'Click to hide' : 'Click to reveal'}</div>
+    </div>
+    <div class="study-controls">
+      ${revealed ? `
+        <button class="btn btn-hard" onclick="rateStudy(-1)">Again (覚えてない)</button>
+        <button class="btn" onclick="rateStudy(0)">Hard</button>
+        <button class="btn btn-good" onclick="rateStudy(1)">Good (覚えた)</button>
+      ` : `
+        <button class="btn btn-ghost" onclick="skipStudy()">Skip</button>
+        <button class="btn btn-primary" onclick="toggleReveal()">Reveal</button>
+      `}
+    </div>
+  `;
+
+  // Auto-pronounce on first show of card
+  if (!revealed) {
+    setTimeout(() => speak(w.term, w.lang), 250);
+  }
+}
+
+function toggleReveal() {
+  state.study.revealed = !state.study.revealed;
+  renderStudy();
+}
+
+function skipStudy() {
+  state.study.idx++;
+  state.study.revealed = false;
+  renderStudy();
+}
+
+async function rateStudy(delta) {
+  const w = state.study.queue[state.study.idx];
+  if (w) {
+    w.mastery = Math.max(0, Math.min(5, (w.mastery || 0) + delta));
+    w.reviewCount = (w.reviewCount || 0) + 1;
+    w.lastReviewed = Date.now();
+    const src = state.words.find(x => x.id === w.id);
+    if (src) { src.mastery = w.mastery; src.reviewCount = w.reviewCount; src.lastReviewed = w.lastReviewed; }
+    try {
+      await updateWordField_db(w.id, {
+        mastery: w.mastery,
+        review_count: w.reviewCount,
+        last_reviewed: w.lastReviewed,
+        updated_at: Date.now(),
+      });
+    } catch (e) { /* silent fail for study flow */ }
+  }
+  state.study.idx++;
+  state.study.revealed = false;
+  renderStudy();
+}
+
+/* ---------- Stats ---------- */
+function renderStats() {
+  const grid = document.getElementById('stats-grid');
+  const all = state.words;
+  const en = all.filter(w => w.lang === 'en').length;
+  const ja = all.filter(w => w.lang === 'ja').length;
+  const mastered = all.filter(w => (w.mastery || 0) >= 4).length;
+  const avgMastery = all.length ? (all.reduce((s, w) => s + (w.mastery || 0), 0) / all.length) : 0;
+  const totalReviews = all.reduce((s, w) => s + (w.reviewCount || 0), 0);
+
+  grid.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Total words</div>
+      <div class="stat-value">${all.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">English</div>
+      <div class="stat-value">${en}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">日本語</div>
+      <div class="stat-value">${ja}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Mastered (≥4/5)</div>
+      <div class="stat-value">${mastered}<span class="small">/${all.length}</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg mastery</div>
+      <div class="stat-value">${avgMastery.toFixed(1)}<span class="small">/5</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total reviews</div>
+      <div class="stat-value">${totalReviews}</div>
+    </div>
+  `;
+
+  const tagCounts = {};
+  all.forEach(w => (w.tags || []).forEach(t => tagCounts[t] = (tagCounts[t] || 0) + 1));
+  const tags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+  const tagDiv = document.getElementById('tag-stats');
+  if (tags.length === 0) {
+    tagDiv.innerHTML = '<p style="color: var(--ink-soft); font-size: 0.9rem;">No tags yet.</p>';
+  } else {
+    const max = tags[0][1];
+    tagDiv.innerHTML = tags.map(([t, c]) => `
+      <div style="display: flex; align-items: center; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--paper-dark);">
+        <span style="min-width: 120px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;">#${escapeHtml(t)}</span>
+        <div style="flex: 1; height: 6px; background: var(--paper-dark); border-radius: 3px; overflow: hidden;">
+          <div style="height:100%; width:${(c/max)*100}%; background: var(--accent);"></div>
+        </div>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--ink-soft);">${c}</span>
+      </div>
+    `).join('');
+  }
+}
+
+/* ---------- Import / Export / Samples ---------- */
+function exportJson() {
+  const blob = new Blob([JSON.stringify(state.words, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `wordbook-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exported');
+}
+
+function importJson(file) {
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error('Invalid format');
+      const existingIds = new Set(state.words.map(w => w.id));
+      let added = 0;
+      for (const w of data) {
+        if (!w.term || !w.meaning) continue;
+        if (!w.id || existingIds.has(w.id)) w.id = uid();
+        if (!w.createdAt) w.createdAt = Date.now();
+        w.updatedAt = Date.now();
+        state.words.push(w);
+        await saveWord_db(w);
+        added++;
+      }
+      render();
+      showToast(`Imported ${added} word${added !== 1 ? 's' : ''}`);
+    } catch (err) {
+      showToast('Import failed: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+async function loadSamples() {
+  const samples = [
+    // Japanese — 面接・ビジネス系
+    { lang: 'ja', term: '洞察力', reading: 'どうさつりょく', meaning: '物事の本質を見抜く力。\n\n看穿事物本质的能力；洞察力。', example: '表面的な事象にとらわれず、問題の根本原因を見極める洞察力が求められています。', exampleTrans: '需要不被表面现象迷惑、看清问题根本原因的洞察力。', tags: ['面接', 'ビジネス'] },
+    { lang: 'ja', term: 'ゼロベース', reading: 'ぜろべーす', meaning: '既存の枠組みにとらわれず、白紙の状態から考え直すこと。\n\n从零开始、打破现有框架重新思考。', example: '過去のやり方に縛られず、一度ゼロベースで計画を見直しましょう。', exampleTrans: '不要被过去的做法束缚，让我们从零开始重新审视计划。', tags: ['ビジネス', '面接'] },
+    { lang: 'ja', term: '肌で感じる', reading: 'はだでかんじる', meaning: '頭で理解するのではなく、実体験として深く感じ取ること。\n\n亲身体会、切身感受（强调不是纸上谈兵）。', example: '海外旅行に行って、文化の違いを肌で感じることができました。', exampleTrans: '去海外旅行，亲身感受到了文化差异。', tags: ['面接', '慣用句'] },
+    { lang: 'ja', term: 'コツコツ', reading: 'こつこつ', meaning: '地道に努力を積み重ねるさま。\n\n踏踏实实地、一步一步地（日企非常喜欢的表达）。', example: '毎日コツコツと勉強を続けた結果、N1に合格しました。', exampleTrans: '每天踏踏实实地坚持学习，结果通过了N1。', tags: ['面接', '擬態語'] },
+    { lang: 'ja', term: 'トレードオフ', reading: 'とれーどおふ', meaning: '一方を得るために他方を犠牲にしなければならない関係。\n\n权衡、取舍。', example: 'コードの短さと読みやすさのトレードオフを常に考えています。', exampleTrans: '总是在权衡代码简短度和可读性之间的利弊。', tags: ['IT', 'ビジネス'] },
+    { lang: 'ja', term: '一貫して', reading: 'いっかんして', meaning: '始めから終わりまで変わらない態度や方針で。\n\n一贯地、自始至终。', example: '要件定義からテストまで、開発の全工程を一貫して担当しました。', exampleTrans: '从需求定义到测试，一贯负责开发的全部流程。', tags: ['面接', 'ビジネス'] },
+    { lang: 'ja', term: '揺るぎない', reading: 'ゆるぎない', meaning: '何があっても動じない、しっかりしているさま。\n\n不可动摇的、坚定的。', example: '品質に対する揺るぎない基準を持って対応しました。', exampleTrans: '带着对品质不可动摇的标准进行了应对。', tags: ['面接'] },
+    { lang: 'ja', term: '踏み込む', reading: 'ふみこむ', meaning: '物事の深い部分や本質まで立ち入ること。\n\n深入、涉足、介入。', example: 'ビジネスの戦略にまで踏み込んだ提案がしたいです。', exampleTrans: '我希望提出能深入到商业战略的提案。', tags: ['面接', 'ビジネス'] },
+    { lang: 'ja', term: '原動力', reading: 'げんどうりょく', meaning: '物事を進める元となる力。\n\n原动力、动力源泉。', example: 'お客様の「ありがとう」が私の日々の仕事の原動力です。', exampleTrans: '客户的「谢谢」就是我日常工作的原动力。', tags: ['面接'] },
+    { lang: 'ja', term: 'やり遂げる', reading: 'やりとげる', meaning: '困難があっても最後まで完成させる。\n\n坚持到底完成。', example: 'どんな困難があっても、必ずやり遂げる自信があります。', exampleTrans: '无论什么困难都有自信坚持到底完成。', tags: ['面接'] },
+
+    // English — 中高级词汇
+    { lang: 'en', term: 'serendipity', reading: '/ˌserənˈdipədi/', meaning: 'The occurrence of events by chance in a happy or beneficial way.\n\n意外的幸运发现；机缘巧合的好事。', example: 'Meeting my co-founder was pure serendipity — we bumped into each other at a coffee shop.', exampleTrans: '遇到我的联合创始人纯属意外之喜——我们在一家咖啡店偶然相遇。', tags: ['vocabulary', 'C1'] },
+    { lang: 'en', term: 'ubiquitous', reading: '/juːˈbɪkwɪtəs/', meaning: 'Present, appearing, or found everywhere.\n\n无处不在的；普遍存在的。', example: 'Smartphones have become ubiquitous in modern life.', exampleTrans: '智能手机在现代生活中已变得无处不在。', tags: ['vocabulary', 'C1'] },
+    { lang: 'en', term: 'nuance', reading: '/ˈnjuːɑːns/', meaning: 'A subtle difference in meaning, expression, or sound.\n\n细微差别；微妙之处。', example: 'Good translators must capture every nuance of the original text.', exampleTrans: '好的译者必须捕捉原文的每一个细微差别。', tags: ['vocabulary', 'business'] },
+    { lang: 'en', term: 'leverage', reading: '/ˈliːvərɪdʒ/', meaning: 'To use something to maximum advantage (v.); the power to influence (n.).\n\n充分利用（动词）；影响力（名词）。', example: 'We can leverage our existing network to find new clients.', exampleTrans: '我们可以利用现有的人脉来寻找新客户。', tags: ['business'] },
+    { lang: 'en', term: 'pivot', reading: '/ˈpɪvət/', meaning: 'To change direction or strategy fundamentally, especially in business.\n\n战略转向；业务方向的根本转变。', example: 'The startup pivoted from B2C to B2B after realizing the market was larger.', exampleTrans: '这家初创公司意识到B2B市场更大后，从B2C转向了B2B。', tags: ['business', 'IT'] },
+    { lang: 'en', term: 'pragmatic', reading: '/præɡˈmætɪk/', meaning: 'Dealing with things sensibly and realistically rather than ideally.\n\n务实的；讲求实际的。', example: 'She took a pragmatic approach to the problem instead of dwelling on ideals.', exampleTrans: '她对这个问题采取了务实的态度，而不是纠结于理想。', tags: ['vocabulary', 'business'] },
+    { lang: 'en', term: 'mitigate', reading: '/ˈmɪtɪɡeɪt/', meaning: 'To make less severe, serious, or painful.\n\n减轻、缓和（风险、痛苦等）。', example: 'We implemented new safety protocols to mitigate the risk of accidents.', exampleTrans: '我们实施了新的安全规程来减轻事故风险。', tags: ['vocabulary', 'business'] },
+    { lang: 'en', term: 'ambiguous', reading: '/æmˈbɪɡjuəs/', meaning: 'Open to more than one interpretation; having a double meaning.\n\n模棱两可的；含糊的。', example: 'His answer was deliberately ambiguous to avoid committing to either side.', exampleTrans: '他的回答故意模棱两可，以避免向任何一方表态。', tags: ['vocabulary', 'C1'] },
+    { lang: 'en', term: 'robust', reading: '/rəʊˈbʌst/', meaning: 'Strong and effective; able to withstand stress or adverse conditions.\n\n稳健的、健壮的；经得起考验的。', example: 'The system needs to be robust enough to handle millions of requests.', exampleTrans: '这个系统需要足够稳健，能处理数百万次请求。', tags: ['IT', 'vocabulary'] },
+    { lang: 'en', term: 'elaborate', reading: '/ɪˈlæbərət/', meaning: 'Involving many carefully arranged parts (adj); to explain in more detail (v).\n\n精心制作的（形）；详细阐述（动）。', example: 'Could you elaborate on your proposal? I want to understand the details.', exampleTrans: '你能详细说明一下你的提案吗？我想了解细节。', tags: ['vocabulary', 'business'] },
+  ];
+
+  const existingTerms = new Set(state.words.map(w => w.term + '|' + w.lang));
+  let added = 0;
+  const toAdd = [];
+  samples.forEach(s => {
+    const key = s.term + '|' + s.lang;
+    if (existingTerms.has(key)) return;
+    const w = { id: uid(), ...s, createdAt: Date.now(), updatedAt: Date.now(), mastery: 0, reviewCount: 0 };
+    state.words.unshift(w);
+    toAdd.push(w);
+    added++;
+  });
+  for (const w of toAdd) {
+    try { await saveWord_db(w); } catch (e) {}
+  }
+  render();
+  showToast(`Loaded ${added} sample word${added !== 1 ? 's' : ''}`);
+}
+
+async function clearAll() {
+  if (!confirm('Delete ALL words? This cannot be undone.')) return;
+  if (!confirm('Really delete all words? Last chance.')) return;
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/words?id=neq.null`, {
+      method: 'DELETE',
+      headers: sbHeaders(),
+    });
+  } catch (e) {}
+  state.words = [];
+  localStorage.removeItem(STORAGE_KEY);
+  render();
+  showToast('All words deleted');
+}
+
+/* ---------- View switching ---------- */
+function switchView(name) {
+  state.currentView = name;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('nav.tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === name);
+  });
+  if (name === 'stats') renderStats();
+  if (name === 'study') renderStudy();
+  if (name === 'story') renderStoryView();
+}
+
+/* ---------- Hide Chinese toggle ---------- */
+let zhHidden = false;
+function toggleZh() {
+  zhHidden = !zhHidden;
+  document.body.classList.toggle('hide-zh', zhHidden);
+  const btn = document.getElementById('btn-eye');
+  btn.textContent = zhHidden ? '🙈' : '👁';
+  btn.classList.toggle('zh-hidden', zhHidden);
+  btn.title = zhHidden ? '显示中文翻译' : '隐藏中文翻译';
+}
+
+/* ---------- Story View ---------- */
+const svSelected = new Set(); // selected word IDs
+
+function renderStoryView() {
+  renderSvWordList();
+  renderSvPills();
+  populateStoryTagFilter();
+}
+
+function populateStoryTagFilter() {
+  const allTags = [...new Set(state.words.flatMap(w => w.tags || []))].sort();
+  const sel = document.getElementById('sv-filter-tag');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">All tags</option>' +
+    allTags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+  sel.value = prev;
+}
+
+function renderSvWordList() {
+  const tag = document.getElementById('sv-filter-tag')?.value || '';
+  const lang = document.getElementById('sv-filter-lang')?.value || 'all';
+  let words = state.words.slice();
+  if (tag) words = words.filter(w => (w.tags || []).includes(tag));
+  if (lang !== 'all') words = words.filter(w => w.lang === lang);
+
+  const container = document.getElementById('sv-word-list');
+  if (!container) return;
+
+  if (words.length === 0) {
+    container.innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--ink-soft);font-size:0.88rem;">No words match</div>';
+    return;
+  }
+
+  container.innerHTML = words.map(w => {
+    const checked = svSelected.has(w.id);
+    return `<div class="sv-word-item ${checked ? 'selected' : ''}" onclick="svToggle('${w.id}')">
+      <input type="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation();svToggle('${w.id}')" />
+      <div class="sv-word-label">
+        <div class="sv-word-term" title="${escapeHtml(w.term)}">${escapeHtml(w.term)}</div>
+      </div>
+      <span class="sv-word-lang">${w.lang === 'ja' ? '日' : 'EN'}</span>
+    </div>`;
+  }).join('');
+}
+
+function svToggle(id) {
+  if (svSelected.has(id)) {
+    svSelected.delete(id);
+  } else {
+    svSelected.add(id);
+  }
+  renderSvWordList();
+  renderSvPills();
+}
+
+function svSelectAll() {
+  const tag = document.getElementById('sv-filter-tag')?.value || '';
+  const lang = document.getElementById('sv-filter-lang')?.value || 'all';
+  let words = state.words.slice();
+  if (tag) words = words.filter(w => (w.tags || []).includes(tag));
+  if (lang !== 'all') words = words.filter(w => w.lang === lang);
+  words.forEach(w => svSelected.add(w.id));
+  renderSvWordList();
+  renderSvPills();
+}
+
+function svClearAll() {
+  svSelected.clear();
+  renderSvWordList();
+  renderSvPills();
+}
+
+function renderSvPills() {
+  const container = document.getElementById('sv-selected-pills');
+  if (!container) return;
+  if (svSelected.size === 0) {
+    container.innerHTML = '<span class="sv-placeholder">← 从左侧选择单词后生成文章</span>';
+    return;
+  }
+  container.innerHTML = [...svSelected].map(id => {
+    const w = state.words.find(x => x.id === id);
+    if (!w) return '';
+    return `<span class="sv-pill">${escapeHtml(w.term)}<button class="sv-pill-x" onclick="svToggle('${id}')" title="Remove">×</button></span>`;
+  }).join('');
+}
+
+function buildStoryPrompt(words, style, length) {
+  const wordCounts = { short: '100–130', medium: '180–220', long: '300–340' };
+  const targetLen = wordCounts[length] || '180–220';
+
+  const styleDesc = {
+    business: 'professional business / job-hunting context (suitable for Japanese IT company interviews or workplace)',
+    daily: 'casual daily life conversation',
+    academic: 'formal academic / analytical writing',
+    narrative: 'engaging short narrative story with a character',
+  }[style] || 'professional context';
+
+  const hasJa = words.some(w => w.lang === 'ja');
+  const hasEn = words.some(w => w.lang === 'en');
+  const writingLang = hasJa && !hasEn ? 'Japanese' : 'English';
+
+  const wordList = words.map(w => {
+    const origMeaning = (w.meaning || '').split('\n\n')[0];
+    return `• ${w.term}${w.reading ? ` [${w.reading}]` : ''} — ${origMeaning}`;
+  }).join('\n');
+
+  return `/no_think
+Write a ${targetLen}-word ${writingLang} article/passage in a ${styleDesc} style. 
+Naturally incorporate ALL of the following words. Each word must appear at least once exactly as listed.
+
+Words to use:
+${wordList}
+
+Return ONLY a JSON object (no markdown fences, no explanation):
+{
+  "title": "a short evocative title for the piece",
+  "body": "the full ${writingLang} article with all words used naturally",
+  "bodyZh": "complete Chinese translation of the article",
+  "wordsUsed": ["list every term from the word list that appears in the body"]
+}`;
+}
+
+function highlightTerms(html, words) {
+  // html is already escaped; we highlight escaped terms
+  let result = html;
+  const sorted = [...words].sort((a, b) => b.term.length - a.term.length);
+  sorted.forEach(w => {
+    const esc = escapeHtml(w.term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    result = result.replace(new RegExp(esc, 'g'), `<mark>${escapeHtml(w.term)}</mark>`);
+  });
+  return result;
+}
+
+async function generateStoryView() {
+  if (svSelected.size === 0) { showToast('请先从左侧选择单词'); return; }
+  if (!state.apiKey) { openApiKeyModal(); return; }
+
+  const words = [...svSelected].map(id => state.words.find(w => w.id === id)).filter(Boolean);
+  const style = document.getElementById('sv-style')?.value || 'business';
+  const length = document.getElementById('sv-length')?.value || 'medium';
+
+  // Show loading
+  setStoryLoading(true);
+  document.getElementById('sv-result').innerHTML = `
+    <div class="sv-empty">
+      <div style="font-size:2rem;margin-bottom:1rem;opacity:0.4;">✍️</div>
+      <p>AI 正在创作<span class="dot-anim"></span></p>
+      <p style="font-size:0.82rem;margin-top:0.4rem;opacity:0.6;">融合 ${words.length} 个单词，生成${({short:'短文',medium:'中篇',long:'长篇'})[length]}…</p>
+    </div>`;
+
+  try {
+    const prompt = buildStoryPrompt(words, style, length);
+    const response = await fetch('https://api.cerebras.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${state.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'qwen-3-235b-a22b-instruct-2507',
+        max_tokens: 1800,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const raw = data.choices?.[0]?.message?.content || '';
+    const cleaned = raw
+      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/, '')
+      .trim();
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('解析失败，请重试');
+    const result = JSON.parse(match[0]);
+
+    const highlightedBody = highlightTerms(escapeHtml(result.body || ''), words);
+    const usedCount = (result.wordsUsed || []).length;
+
+    document.getElementById('sv-result').innerHTML = `
+      <div class="sv-story-body">${highlightedBody}</div>
+      ${result.bodyZh ? `<div class="sv-story-zh zh">${escapeHtml(result.bodyZh)}</div>` : ''}
+      <div class="sv-story-meta">
+        <span style="font-size:0.78rem;color:var(--ink-soft);font-family:'JetBrains Mono',monospace;">
+          ${usedCount}/${words.length} words used · ${style} · ${length}
+        </span>
+        <div class="sv-story-actions">
+          <button class="btn btn-ghost" style="font-size:0.85rem;padding:0.5rem 0.85rem;" onclick="generateStoryView()">🔄 重新生成</button>
+        </div>
+      </div>`;
+
+    // Apply zh hide if active
+    if (zhHidden) {
+      document.querySelectorAll('#sv-result .zh').forEach(el => {
+        el.style.visibility = 'hidden';
+      });
+    }
+
+  } catch (err) {
+    document.getElementById('sv-result').innerHTML = `
+      <div class="sv-empty">
+        <p style="color:var(--accent);">生成失败：${escapeHtml(err.message)}</p>
+        <button class="btn btn-accent" style="margin-top:1rem;" onclick="generateStoryView()">重试</button>
+      </div>`;
+  } finally {
+    setStoryLoading(false);
+  }
+}
+
+function setStoryLoading(on) {
+  const btn = document.getElementById('sv-generate');
+  if (!btn) return;
+  btn.disabled = on;
+  document.getElementById('sv-gen-label').style.display = on ? 'none' : '';
+  document.getElementById('sv-gen-spin').style.display = on ? '' : 'none';
+}
+
+/* ---------- Event bindings ---------- */
+function bindEvents() {
+  // Tabs
+  document.querySelectorAll('nav.tabs button').forEach(b => {
+    b.addEventListener('click', () => switchView(b.dataset.view));
+  });
+  // Language filter
+  document.querySelectorAll('.lang-switch button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.lang-switch button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.langFilter = b.dataset.lang;
+      render();
+    });
+  });
+  // Search / filter / sort
+  document.getElementById('search').addEventListener('input', renderList);
+  document.getElementById('filter-tag').addEventListener('change', renderList);
+  document.getElementById('sort-by').addEventListener('change', renderList);
+
+  // Eye: hide/show Chinese
+  document.getElementById('btn-eye').addEventListener('click', toggleZh);
+
+  // Story view filters & generate
+  document.getElementById('sv-filter-tag').addEventListener('change', renderSvWordList);
+  document.getElementById('sv-filter-lang').addEventListener('change', renderSvWordList);
+  document.getElementById('sv-select-all').addEventListener('click', svSelectAll);
+  document.getElementById('sv-clear-all').addEventListener('click', svClearAll);
+  document.getElementById('sv-generate').addEventListener('click', generateStoryView);
+  // Add
+  document.getElementById('btn-add').addEventListener('click', () => openEdit(null));
+  // Modal
+  document.getElementById('btn-cancel').addEventListener('click', closeEdit);
+  document.getElementById('btn-save').addEventListener('click', saveWord);
+  document.getElementById('modal-edit').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-edit') closeEdit();
+  });
+
+  // Quick lookup
+  document.getElementById('btn-lookup').addEventListener('click', performLookup);
+  document.getElementById('f-term').addEventListener('keydown', (e) => {
+    // Only trigger lookup if not editing an existing word and details closed
+    if (e.key === 'Enter' && !state.editingId && !state.quickLookup.inFlight) {
+      e.preventDefault();
+      performLookup();
+    }
+  });
+
+  // API key modal
+  document.getElementById('btn-apikey-save').addEventListener('click', async () => {
+    const key = document.getElementById('f-apikey').value.trim();
+    if (!key) { showToast('Please enter a key'); return; }
+    if (!key.startsWith('csk-')) {
+      if (!confirm('That key does not start with "csk-". Save anyway?')) return;
+    }
+    saveApiKey(key);
+    closeApiKeyModal();
+    document.getElementById('f-apikey').value = '';
+    // Resume the lookup that triggered this
+    if (state.quickLookup.lastTerm) {
+      document.getElementById('f-term').value = state.quickLookup.lastTerm;
+      document.getElementById('f-lang').value = state.quickLookup.lastLang;
+      state.quickLookup.lastTerm = null;
+      performLookup();
+    }
+  });
+  document.getElementById('btn-apikey-cancel').addEventListener('click', () => {
+    closeApiKeyModal();
+    document.getElementById('f-apikey').value = '';
+    state.quickLookup.lastTerm = null;
+  });
+  document.getElementById('modal-apikey').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-apikey') {
+      closeApiKeyModal();
+      state.quickLookup.lastTerm = null;
+    }
+  });
+
+  // Retry modal
+  document.getElementById('btn-retry').addEventListener('click', () => {
+    closeRetryModal();
+    performLookup();
+  });
+  document.getElementById('btn-retry-manual').addEventListener('click', () => {
+    closeRetryModal();
+    document.getElementById('details-edit').open = true;
+  });
+  document.getElementById('modal-retry').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-retry') closeRetryModal();
+  });
+  // Study
+  document.getElementById('btn-start-study').addEventListener('click', startStudy);
+  // Settings
+  document.getElementById('voice-en').addEventListener('change', async (e) => {
+    state.settings.voiceEn = e.target.value || null;
+    saveSettings();
+  });
+  document.getElementById('voice-ja').addEventListener('change', async (e) => {
+    state.settings.voiceJa = e.target.value || null;
+    saveSettings();
+  });
+  document.getElementById('voice-rate').addEventListener('change', async (e) => {
+    state.settings.rate = parseFloat(e.target.value);
+    saveSettings();
+  });
+  document.getElementById('btn-export').addEventListener('click', exportJson);
+  document.getElementById('btn-import').addEventListener('click', () => document.getElementById('import-file').click());
+  document.getElementById('import-file').addEventListener('change', (e) => {
+    if (e.target.files[0]) importJson(e.target.files[0]);
+    e.target.value = '';
+  });
+  document.getElementById('btn-sample').addEventListener('click', loadSamples);
+  document.getElementById('btn-clear').addEventListener('click', clearAll);
+
+  // API key management in settings
+  document.getElementById('btn-set-apikey').addEventListener('click', () => {
+    document.getElementById('f-apikey').value = state.apiKey || '';
+    openApiKeyModal();
+  });
+  updateApiKeyStatus();
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (document.getElementById('modal-edit').classList.contains('active')) {
+      if (e.key === 'Escape') closeEdit();
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveWord();
+      return;
+    }
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (state.currentView === 'study') {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        if (state.study.queue.length > 0 && state.study.idx < state.study.queue.length) {
+          toggleReveal();
+        }
+      }
+      if (state.study.revealed) {
+        if (e.key === '1') rateStudy(-1);
+        if (e.key === '2') rateStudy(0);
+        if (e.key === '3') rateStudy(1);
+      }
+    }
+    if (e.key === 'n' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      openEdit(null);
+    }
+  });
+}
+
+/* ---------- Init ---------- */
+(async function init() {
+  loadSettings();
+  await loadWords();
+  bindEvents();
+  loadVoices();
+  setTimeout(loadVoices, 400);
+  document.getElementById('voice-rate').value = state.settings.rate;
+  render();
+})();
+</script>
+</body>
+</html>
